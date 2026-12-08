@@ -238,7 +238,6 @@ def main():
                         bomb = None
                         score.score += 1
                         bird.change_img(6, screen)
-                        pg.display.update()
 
         bombs = [bomb for bomb in bombs if bomb is not None]
         # Noneでないビームかつ画面内にあるビームだけのリストに更新
