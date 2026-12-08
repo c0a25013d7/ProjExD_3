@@ -162,6 +162,35 @@ class Score:
         screen.blit(self.img, self.rct)
 
 
+class Explosion:
+    """
+    爆弾が爆発するエフェクトに関するクラス
+    """
+    def __init__(self, bomb: "Bomb"):
+        """
+        爆発エフェクトSurfaceのリストを生成する
+        引数 bomb：爆発した爆弾（Bombインスタンス）
+        """
+        img0 = pg.image.load("fig/explosion.gif")
+        # 元画像と上下左右にflipした画像の2つをリストに格納
+        self.imgs = [img0, pg.transform.flip(img0, True, True)]
+        self.img = self.imgs[0]
+        self.rct = self.img.get_rect()
+        self.rct.center = bomb.rct.center
+        self.life = 30  # 爆発時間
+
+    def update(self, screen: pg.Surface):
+        """
+        爆発経過時間lifeを1減算し，lifeが正なら画像を切り替えて爆発を演出する
+        引数 screen：画面Surface
+        """
+        self.life -= 1
+        if self.life > 0:
+            # 5フレームごとに切り替えてチラつきを抑える
+            self.img = self.imgs[(self.life // 5) % 2]
+            screen.blit(self.img, self.rct)
+
+
 def main():
     pg.display.set_caption("たたかえ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))    
@@ -170,6 +199,7 @@ def main():
     # bomb = Bomb((255, 0, 0), 10)
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
     beams = []  # 複数のBeamインスタンスを扱うための空のリスト
+    exps = []  # Explosionインスタンス用の空のリスト
     score = Score()
     clock = pg.time.Clock()
     tmr = 0
@@ -197,6 +227,7 @@ def main():
             for j, beam in enumerate(beams):
                 if beam is not None and bomb is not None:
                     if beam.rct.colliderect(bomb.rct):
+                        exps.append(Explosion(bomb))  # 爆発エフェクト生成
                         beams[j] = None
                         bombs[i] = None
                         bomb = None
@@ -208,6 +239,8 @@ def main():
         # Noneでないビームかつ画面内にあるビームだけのリストに更新
         beams = [beam for beam in beams
                  if beam is not None and check_bound(beam.rct) == (True, True)]
+        # lifeが0より大きいExplosionだけのリストに更新
+        exps = [exp for exp in exps if exp.life > 0]
 
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
@@ -215,6 +248,8 @@ def main():
             beam.update(screen)
         for bomb in bombs:
             bomb.update(screen)
+        for exp in exps:
+            exp.update(screen)
         score.update(screen)
         pg.display.update()
         tmr += 1
